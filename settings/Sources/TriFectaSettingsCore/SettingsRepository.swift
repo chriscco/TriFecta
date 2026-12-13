@@ -9,15 +9,19 @@ public struct ChangeSet: Equatable {
   public var groupColors: GroupColorsValues?
   public var schemaList: [String]?
   public var switchResets: [String: [Int: Int]]?
+  /// 自定义短语（custom_phrase.txt）整表快照；非 nil 时覆盖写文件
+  public var customPhrases: [CustomPhrase]?
 
   public init(style: StyleValues? = nil,
               groupColors: GroupColorsValues? = nil,
               schemaList: [String]? = nil,
-              switchResets: [String: [Int: Int]]? = nil) {
+              switchResets: [String: [Int: Int]]? = nil,
+              customPhrases: [CustomPhrase]? = nil) {
     self.style = style
     self.groupColors = groupColors
     self.schemaList = schemaList
     self.switchResets = switchResets
+    self.customPhrases = customPhrases
   }
 }
 
@@ -103,18 +107,28 @@ public final class SettingsRepository {
     }
 
     // 2. default.custom.yaml（schema_list）
-    if changes.schemaList != nil {
+    // 当用户未自定义过 schema_list、却修改了默认方案开关（如简繁/全角）时，
+    // 同步落盘 recommendedSchemaList（luna_pinyin）到 default.custom.yaml：
+    // 否则 Rime 会继续使用 default.yaml 排首位的 luna_pinyin_simp，完全忽略 luna_pinyin.custom.yaml，
+    // 导致设置页切换简体/繁體无效。
+    var schemaListToWrite = changes.schemaList
+    if schemaListToWrite == nil,
+       let resets = changes.switchResets, !resets.isEmpty,
+       try !RimeModel.isSchemaListCustomized(paths: paths) {
+      schemaListToWrite = RimeModel.recommendedSchemaList
+    }
+    if let list = schemaListToWrite {
       let url = paths.userDefaultCustomYaml
       let (text, _) = try readOrCreate(url)
       var editor = YamlLineEditor(text: text)
-      if let list = changes.schemaList {
-        try editor.replaceBlockList(
-          path: ["patch", "schema_list"],
-          items: list.map { "- schema: \($0)" }
-        )
-      }
+      try editor.replaceBlockList(
+        path: ["patch", "schema_list"],
+        items: list.map { "- schema: \($0)" }
+      )
       let newText = editor.text
-      try validateCustomText(newText, fileName: "default.custom.yaml", changes: changes)
+      var validationChanges = changes
+      validationChanges.schemaList = list
+      try validateCustomText(newText, fileName: "default.custom.yaml", changes: validationChanges)
       try atomicWrite(url, text: newText)
       written.append(url)
     }
@@ -130,6 +144,14 @@ public final class SettingsRepository {
       let newText = editor.text
       try validateCustomText(newText, fileName: "\(schemaID).custom.yaml", changes: nil)
       try atomicWrite(url, text: newText)
+      written.append(url)
+    }
+
+    // 4. custom_phrase.txt（自定义短语）
+    if let phrases = changes.customPhrases {
+      let url = try CustomPhraseStore.save(phrases, to: paths.userDir)
+      // 旧短语用户词典会让「修改/删除」不生效，先清掉，便于 Rime 依 txt 重建
+      CustomPhraseStore.resetUserDict(in: paths.userDir)
       written.append(url)
     }
 

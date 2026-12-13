@@ -12,6 +12,7 @@ enum WindowMetrics {
 
 enum SettingsPage: String, CaseIterable, Identifiable {
   case input = "输入"
+  case customPhrase = "自定义短语"   // custom_phrase.txt 编辑
   case appearance = "外观"          // 输入法候选框外观
   case guiAppearance = "界面"        // 设置窗口外观
   case shortcuts = "快捷键"
@@ -23,6 +24,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
   var icon: String {
     switch self {
     case .input: return "keyboard"
+    case .customPhrase: return "text.badge.plus"
     case .appearance: return "paintbrush"
     case .guiAppearance: return "circle.lefthalf.filled"
     case .shortcuts: return "command"
@@ -45,6 +47,7 @@ struct ContentView: View {
       Group {
         switch selection {
         case .input: InputPage()
+        case .customPhrase: CustomPhrasePage()
         case .appearance: AppearancePage()
         case .guiAppearance: GuiAppearancePage()
         case .shortcuts: ShortcutsPage()
@@ -74,8 +77,10 @@ struct ContentView: View {
   /// 放大红绿灯（大屏友好）：把三个窗口按钮放大到 17pt、间距 6pt，并保持垂直居中。
   /// SwiftUI 无 API 时直接操作 NSWindow.standardWindowButton；窗口未就绪时稍后重试。
   private func enlargeTrafficLights() {
-    guard let window = NSApp.windows.last(where: { $0.isVisible || $0.contentView != nil }) else {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.enlargeTrafficLights() }
+    guard let window = NSApp.windows.first(where: {
+      !($0 is NSPanel) && $0.sheetParent == nil && $0.canBecomeMain && ($0.isVisible || $0.contentView != nil)
+    }) else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.enlargeTrafficLights() }
       return
     }
     // 硬性最小尺寸（SwiftUI minWidth/minHeight 在无窗口约束时可被绕过）
