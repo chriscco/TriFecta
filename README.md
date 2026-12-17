@@ -87,21 +87,32 @@ cd /Volumes/TriFecta && sudo bash 安装.command
 <summary><b>卸载</b></summary>
 <br>
 
-在终端运行以下命令即可干净移除：
+**方式一：设置页一键卸载（推荐）**
+
+打开 **TriFecta 设置 → 关于 → 卸载 TriFecta…**，按提示输入管理员密码 / 触控 ID 即可彻底卸载（自动禁用输入源、移除 `/Library/Input Methods/Squirrel.app`、清理 LaunchServices 注册缓存并刷新系统输入法列表，可选是否同时删除 `~/Library/Rime` 词库与配置）。
+
+> 升级新版本或同版本重装无需先卸载，直接双击新版 `TriFecta.pkg` 覆盖安装即可。
+
+**方式二：终端手动彻底卸载（兜底）**
+
+若无法打开设置窗口，可在仓库目录运行 `sudo bash scripts/uninstall.sh`（加 `--remove-user-data` 可同时清空 `~/Library/Rime`），或在终端执行：
 
 ```bash
+"/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --disable-input-source 2>/dev/null || true
 sudo bash -c '
-echo ">>> 1. 禁用输入源"
-"/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --disable-input-source 2>/dev/null || echo "  (跳过:无可禁用)"
-echo ">>> 2. 杀掉 Squirrel 进程"
-pkill -9 -f "Squirrel" 2>/dev/null || echo "  (无进程)"
-sleep 1
-echo ">>> 3. 删除已装 App"
+pkill -x Squirrel 2>/dev/null || true
+pkill -x TriFectaSettings 2>/dev/null || true
+sleep 0.5
+pkill -9 -x Squirrel 2>/dev/null || true
+pkill -9 -x TriFectaSettings 2>/dev/null || true
 rm -rf "/Library/Input Methods/Squirrel.app"
-echo ">>> 4. 验证"
-if [ -d "/Library/Input Methods/Squirrel.app" ]; then echo "  ✘ 仍存在"; else echo "  ✔ 已删除"; fi
-echo ">>> 完成"
+pkgutil --forget im.rime.inputmethod.Squirrel 2>/dev/null || true
 '
+LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+"$LSREG" -u "/Library/Input Methods/Squirrel.app" 2>/dev/null || true
+"$LSREG" -u "/Library/Input Methods/Squirrel.app/Contents/MacOS/TriFectaSettings.app" 2>/dev/null || true
+rm -f ~/Library/Preferences/im.rime.inputmethod.Squirrel*.plist
+killall TextInputMenuAgent TextInputSwitcher SystemUIServer 2>/dev/null || true
 ```
 
 卸载后如需彻底清空使用习惯/词库，可再执行 `rm -rf ~/Library/Rime`。
@@ -117,7 +128,7 @@ echo ">>> 完成"
 当前入口复用已准备的依赖：`librime/src` 头文件、`lib/librime.1.dylib` 与 `lib/rime-plugins`、`Frameworks/Sparkle.framework`、`bin/rime_deployer` / `rime_dict_manager` / `rime-install`。本次验证使用 librime 1.17.0、Sparkle 2.6.2。干净 checkout 尚需准备这些依赖；旧 `action-install.sh` 还会覆盖方案数据，不要直接对有配置改动的工作区运行。
 
 ```bash
-make test                          # 26 个 Swift 测试、资源测试和 Lua 回归
+make test                          # Swift 测试、资源测试和 Lua 回归
 make clt                           # 当前机器架构的 release app
 bash scripts/check-app.sh          # 签名、启动、临时 Rime 数据部署及输入回归
 # debug：bash scripts/build-app.sh debug

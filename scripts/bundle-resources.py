@@ -3,6 +3,7 @@
 import json
 import pathlib
 import plistlib
+import re
 import sys
 
 
@@ -28,8 +29,10 @@ def main():
     root, contents = map(pathlib.Path, sys.argv[1:])
     with (root / 'resources/Info.plist').open('rb') as source:
         info = plistlib.load(source)
+    project = (root / 'Squirrel.xcodeproj/project.pbxproj').read_text()
+    version, = set(re.findall(r'CURRENT_PROJECT_VERSION = ([0-9.]+);', project))
     info.update(CFBundleIdentifier='im.rime.inputmethod.Squirrel',
-                CFBundleVersion='1.1.2', CFBundleShortVersionString='1.1.2',
+                CFBundleVersion=version, CFBundleShortVersionString=version,
                 LSMinimumSystemVersion='13.0', SUEnableAutomaticChecks=False)
     with (contents / 'Info.plist').open('wb') as output:
         plistlib.dump(info, output)

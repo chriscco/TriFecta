@@ -17,7 +17,7 @@ settings/
 │   │                             #   RimeSchemas、EffectiveModel、SettingsRepository、Deployer
 │   ├── TriFectaSettings/         # SwiftUI app（输入/外观/界面/快捷键/同步/关于 6 个页面）
 │   └── TriFectaSettingsCLI/      # 冒烟 CLI（dump/set/deploy/sync/restore/path）
-├── Tests/TriFectaSettingsTests/  # Swift Testing（26 个用例）
+├── Tests/TriFectaSettingsTests/  # Swift Testing
 └── scripts/
     ├── build-app.sh              # swift build → 组装 TriFectaSettings.app（ad-hoc 签名）
     ├── test.sh                   # CLT / Xcode 均可运行，支持 swift test 参数
