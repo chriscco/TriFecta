@@ -74,3 +74,9 @@ fi && (
     # 导致不弹候选框、吞键盘、点图标无设置，直到重启才恢复正常。
     /usr/bin/sudo -u "${login_user}" "${squirrel_executable}" --enable-input-source
 )
+
+# 重启输入法启动代理，丢弃其缓存的旧版本应用状态。
+# 覆盖升级后若不重启，切换输入法时 imklaunchagent 可能持续报
+# LaunchInputMethod() Error, status=-50，无法拉起新 Squirrel 进程，
+# 表现为打不出字、候选框也不弹出。该进程由 launchd 按需自动拉起。
+run_as_user /usr/bin/pkill -x imklaunchagent >/dev/null 2>&1 || true
