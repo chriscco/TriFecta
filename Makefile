@@ -18,6 +18,7 @@ PLUM_DATA = bin/rime-install \
 	data/plum/default.yaml \
 	data/plum/symbols.yaml \
 	data/plum/essay.txt
+OCTAGRAM_DATA_FILES = grammar.yaml zh-hant-t-essay-bgc.gram zh-hant-t-essay-bgw.gram
 OPENCC_DATA = data/opencc/TSCharacters.ocd2 \
 	data/opencc/TSPhrases.ocd2 \
 	data/opencc/t2s.json
@@ -54,9 +55,25 @@ copy-rime-binaries:
 	$(INSTALL_NAME_TOOL) $(INSTALL_NAME_TOOL_ARGS) bin/rime_deployer
 	$(INSTALL_NAME_TOOL) $(INSTALL_NAME_TOOL_ARGS) bin/rime_dict_manager
 
-.PHONY: data plum-data opencc-data copy-plum-data copy-opencc-data
+.PHONY: data plum-data opencc-data copy-plum-data copy-opencc-data octagram-data
 
 data: plum-data opencc-data
+
+.PHONY: octagram-data
+octagram-data:
+	@missing=; for file in $(OCTAGRAM_DATA_FILES); do \
+		[ -f "plum/output/$$file" ] || missing=1; \
+	done; \
+	if [ -n "$$missing" ]; then \
+		rime_dir=plum/output bash $(RIME_PACKAGE_INSTALLER) \
+			lotem/rime-octagram-data lotem/rime-octagram-data@hant; \
+	fi
+	@for file in $(OCTAGRAM_DATA_FILES); do \
+		if [ ! -f "plum/output/$$file" ]; then \
+			echo "Missing plum/output/$$file after installing octagram data." >&2; \
+			exit 1; \
+		fi; \
+	done
 
 $(PLUM_DATA):
 	$(MAKE) plum-data
@@ -136,7 +153,7 @@ clean-sparkle:
 
 .PHONY: package archive
 
-$(PACKAGE): release
+$(PACKAGE): release octagram-data
 	bash settings/scripts/build-app.sh release
 	bash scripts/prepare-package.sh "$(DERIVED_DATA_PATH)"
 ifdef DEV_ID
@@ -198,5 +215,5 @@ clean-deps:
 	$(MAKE) clean-sparkle
 
 .PHONY: clt
-clt:
+clt: octagram-data
 	bash scripts/build-app.sh release

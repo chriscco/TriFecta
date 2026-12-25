@@ -16,9 +16,11 @@ if ! [[ "$SWIFT_VERSION" =~ Swift\ version\ ([0-9]+) ]] || (( BASH_REMATCH[1] < 
 fi
 for dependency in lib/librime.1.dylib lib/rime-plugins/librime-lua.dylib \
     Frameworks/Sparkle.framework/Sparkle librime/src/rime_api_stdbool.h \
-    bin/rime_deployer bin/rime_dict_manager bin/rime-install data/plum/essay.txt; do
+    bin/rime_deployer bin/rime_dict_manager bin/rime-install data/plum/essay.txt \
+    plum/output/grammar.yaml plum/output/zh-hant-t-essay-bgc.gram \
+    plum/output/zh-hant-t-essay-bgw.gram; do
   if [ ! -e "$dependency" ]; then
-    echo "Missing $dependency; see the CLT build section in README.md for dependency requirements." >&2
+    echo "Missing $dependency; run 'make octagram-data' or see the CLT build section in README.md." >&2
     exit 1
   fi
 done
@@ -40,6 +42,7 @@ ditto lib/rime-plugins "$CONTENTS/Frameworks/rime-plugins"
 cp bin/rime_deployer bin/rime_dict_manager bin/rime-install "$CONTENTS/MacOS/"
 cp resources/RimeIcon.icns resources/rime.pdf LICENSE.txt README.md THIRD_PARTY_NOTICES.md "$CONTENTS/Resources/"
 ditto data/plum "$CONTENTS/SharedSupport"
+ditto plum/output "$CONTENTS/SharedSupport"
 ditto data/opencc "$CONTENTS/SharedSupport/opencc"
 cp data/squirrel.yaml "$CONTENTS/SharedSupport/"
 python3 scripts/bundle-resources.py "$ROOT" "$CONTENTS"
