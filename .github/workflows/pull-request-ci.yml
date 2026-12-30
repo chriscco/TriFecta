@@ -24,6 +24,9 @@ jobs:
       - name: Lua regression tests
         run: lua tests/hyphen_priority_test.lua
 
+      - name: Installer regression tests
+        run: make test-installer
+
       - name: Configure build environment
         run: |
           echo git_ref_name="$(git describe --always)" >> $GITHUB_ENV
